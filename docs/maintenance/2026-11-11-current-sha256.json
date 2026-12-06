@@ -1,0 +1,127 @@
+[
+  {
+    "Algorithm": "SHA256",
+    "Hash": "DA65AB31528DF49A10D62D2D4A2FB49A42E87F28F38D30DFE5A3E97562677E27",
+    "Path": "F:\\Project\\ask-everywhere\\src\\AppSettings.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "5442BBF622BD223CDC1FABF86A9BB19759C6B2CD769AD62167948C6108E42F8E",
+    "Path": "F:\\Project\\ask-everywhere\\src\\CapturePreviewForm.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "DD291508755DD974B84FEAA1CFC41879981AA64B1D91F0CC7AC0089FCDD7489E",
+    "Path": "F:\\Project\\ask-everywhere\\src\\CaptureToolbar.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "F0E3777435091B7C8C16CB3A6EE4A55DE32F618D3C8F36D02006DC6736376C68",
+    "Path": "F:\\Project\\ask-everywhere\\src\\ColorPalette.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "0C10454C9956E4C2F3198C52CBE54E9D6DDA556179448194C77E1AE5CA5AAEA7",
+    "Path": "F:\\Project\\ask-everywhere\\src\\DeepSeekClient.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "38ECD52A73F5B818D382A77516184874566B3AE0FA1C6D444A58E10FF8C1AA49",
+    "Path": "F:\\Project\\ask-everywhere\\src\\Glyphs.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "EF3957319A9DE5E9589EF1F42787B7C9FF6C10F8C27345C9F2FB105002E2C60B",
+    "Path": "F:\\Project\\ask-everywhere\\src\\ImageBlur.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "E6415B26EA5CC632BE9F497B46FCD3BD4039F9FDD284667B5CDD9FF507470FDE",
+    "Path": "F:\\Project\\ask-everywhere\\src\\LocalTranslator.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "17A88518035FFFC694F71B4AE4798A2BC43FE915FE00307712179EC730A9CED5",
+    "Path": "F:\\Project\\ask-everywhere\\src\\MarkdownView.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "21528A3D9507F66DDAFD8FF88E89BA9F9245B586379F862335756614E08EEBB0",
+    "Path": "F:\\Project\\ask-everywhere\\src\\OcrEngine.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "B327AF24F6BF533A0582EAF66D946F6FF56897467D7F849A1B23428C1EC6B73E",
+    "Path": "F:\\Project\\ask-everywhere\\src\\OcrLineSpacing.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "1E243EFB4EA0F98780E5237768058E038645336BC7D8EE6C66A57D688DC30E6C",
+    "Path": "F:\\Project\\ask-everywhere\\src\\PaddleOcr.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "50773109CD863777315BD3586381ACE6A1D1D844907BFFE51431747184D43A8F",
+    "Path": "F:\\Project\\ask-everywhere\\src\\Program.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "6EF803A7A47AF45AB78341F23FDE50480A121F21C4F831532FFC991B6AD370B5",
+    "Path": "F:\\Project\\ask-everywhere\\src\\QuestionBar.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "D1E4C2E73DB93C70CFDA4028AAC94C961EC69F3198181CE47567D894AA21F565",
+    "Path": "F:\\Project\\ask-everywhere\\src\\RegionPreselector.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "78567068865DB91D465E37BE92145A9A6DD720A7CDA043FA4DFC39957C990398",
+    "Path": "F:\\Project\\ask-everywhere\\src\\ResultCard.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "5A0D8D7048333571F38344357929A6CF4944BDA7921855EEFE42A751D0D8D2AE",
+    "Path": "F:\\Project\\ask-everywhere\\src\\Scaler.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "42D24D9D603952883654794D1371DC5F8364DA1C206C8F63176B0CEE0F6206FE",
+    "Path": "F:\\Project\\ask-everywhere\\src\\SettingsForm.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "F4D0C9649D6B99B65B9269218C55B5C8800B5114910F1EB957B69B017F0DA093",
+    "Path": "F:\\Project\\ask-everywhere\\src\\TermMasker.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "24BFCC4783A58D189DDB4A9E2C5A5158850D87959E0A46B83118F6894059BE11",
+    "Path": "F:\\Project\\ask-everywhere\\src\\TextCard.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "A7009AB9FF86428224443E3F0E6B062ED3C8218FE0A9A9E32240A2F05A3CCA86",
+    "Path": "F:\\Project\\ask-everywhere\\src\\VisualBlockDetector.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "1FA976E975E19A2CA9E3B7C384BE267E2E7A573A0F0C9E512CB7C9E2021A3A80",
+    "Path": "F:\\Project\\ask-everywhere\\src\\VisualTheme.cs"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "177279B41692559C7BAD369340BE961E1679DE56C010C580C9B7A5FB440C82B9",
+    "Path": "F:\\Project\\ask-everywhere\\build.ps1"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "0F0D6E74A3E11A44BFE3E24663388512D7E91BF9108BA8D579D5FC3FBE1F356E",
+    "Path": "F:\\Project\\ask-everywhere\\README.md"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "1C36118590C28034E1BC977AA17F068D1104769F73AC3BEC70B5AB80E1EF3C7D",
+    "Path": "F:\\Project\\ask-everywhere\\native\\build-native.ps1"
+  }
+]

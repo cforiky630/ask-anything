@@ -1,0 +1,4 @@
+toolbar_partial_alpha_pixels=28 corner=0 body=255
+wheel_step_latency_ms=8.1
+wheel_step_latency_ms=8.1
+preview={X=100,Y=100,Width=300,Height=200} toolbar={X=191,Y=327,Width=270,Height=48}

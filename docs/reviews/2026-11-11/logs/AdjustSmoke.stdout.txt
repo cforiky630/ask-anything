@@ -1,0 +1,6 @@
+picked={X=100,Y=100,Width=800,Height=500}
+after right edge={X=100,Y=100,Width=860,Height=500}
+after corner={X=100,Y=100,Width=900,Height=530}
+after move={X=125,Y=115,Width=900,Height=530}
+after arrows={X=126,Y=125,Width=900,Height=530}
+adjust ok

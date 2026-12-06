@@ -1,0 +1,9 @@
+正常中文连续书写
+北京 上海  广州
+保留 PNG 文件名
+Hello world  again
+    var x = 1;
+const name  = value;
+const first = value;
+    const item = value;
+const name  = value;

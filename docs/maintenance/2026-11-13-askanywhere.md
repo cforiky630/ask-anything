@@ -1,0 +1,7 @@
+﻿# AskAnywhere branding and cleanup — 2026-11-13
+
+- Display name, executable, assembly product metadata, window titles, tray tooltip, export file prefix and current test loaders now use AskAnywhere.
+- Internal namespace, user data directory, environment overrides and single-instance mutex retain their legacy names for compatibility; existing settings and credentials continue to work.
+- Original blue folded-ribbon A artwork: transparent application icon and simplified solid tray icon. Both ICOs include 16/20/24/32/40/48/64/128/256 pixel frames. Editable generator: tools/IconArtwork.cs and tools/build-icons.ps1.
+- Build passed. All 20 default offline smoke tests passed on an isolated desktop outside the sandbox (the sandbox denied CreateDesktop). No live service calls or current-desktop automation were performed. Embedded 16–128 pixel icons load at their requested sizes; the 256 pixel PNG frame is for Explorer (System.Drawing.Icon selects 128 at that request).
+- Removed 308 generated/obsolete files (193.74 MiB): .cache package extraction and historical rollback archives, tests/.artifacts temporary runtimes/settings/logs/previews, and dev/AskEverywhere.exe. Kept current runnable dev output, vendor dependencies/models, tests and historical review evidence.

@@ -1,0 +1,10 @@
+portable_settings_path=F:\Project\ask-everywhere\.audit\runtime\settings.json
+en->zh (455 ms):
+�����������ϵİ�ť��ȡ�ı���ת�ѻ���
+��ѡ�������Ƶ������塣
+card_translated=�˹��������ڸı����������
+card_restored=Artificial intelligence is transforming software development.
+in_image_translated=True toolbar_active=True has_bmp=True
+in_image_restored=True toolbar_active=False
+selection_translate_handoff=True action=Translate
+translate smoke ok

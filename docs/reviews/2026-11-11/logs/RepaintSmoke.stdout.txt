@@ -1,0 +1,11 @@
+zoom=1.00 window={X=200,Y=200,Width=300,Height=60} transitions_in_200px=19
+zoom=1.50 window={X=125,Y=185,Width=450,Height=90} transitions_in_200px=13 expected��13.3
+zoom=2.00 window={X=50,Y=170,Width=600,Height=120} transitions_in_200px=9 expected��10
+zoom=2.50 window={X=-25,Y=155,Width=750,Height=150} transitions_in_200px=7 expected��8
+zoom=3.00 window={X=-100,Y=140,Width=900,Height=180} transitions_in_200px=7 expected��6.7
+clamped zoom=2.0 window={Width=2560, Height=1200} transitions=9 expected��10 same_size_as_before=False
+clamped zoom=3.0 window={Width=2560, Height=1392} transitions=7 expected��6.7 same_size_as_before=True
+clamped zoom=4.0 window={Width=2560, Height=1392} transitions=5 expected��5 same_size_as_before=True
+resize screen={X=0,Y=0} frames=8 mixed=0
+resize screen={X=-2560,Y=368} frames=8 mixed=0
+repaint ok

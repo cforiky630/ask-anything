@@ -1,0 +1,94 @@
+[
+  {
+    "DeviceName": "\\\\.\\DISPLAY5",
+    "Bounds": {
+      "Location": {
+        "IsEmpty": true,
+        "X": 0,
+        "Y": 0
+      },
+      "Size": {
+        "IsEmpty": false,
+        "Width": 2560,
+        "Height": 1440
+      },
+      "X": 0,
+      "Y": 0,
+      "Width": 2560,
+      "Height": 1440,
+      "Left": 0,
+      "Top": 0,
+      "Right": 2560,
+      "Bottom": 1440,
+      "IsEmpty": false
+    },
+    "WorkingArea": {
+      "Location": {
+        "IsEmpty": true,
+        "X": 0,
+        "Y": 0
+      },
+      "Size": {
+        "IsEmpty": false,
+        "Width": 2560,
+        "Height": 1392
+      },
+      "X": 0,
+      "Y": 0,
+      "Width": 2560,
+      "Height": 1392,
+      "Left": 0,
+      "Top": 0,
+      "Right": 2560,
+      "Bottom": 1392,
+      "IsEmpty": false
+    },
+    "Primary": true
+  },
+  {
+    "DeviceName": "\\\\.\\DISPLAY1",
+    "Bounds": {
+      "Location": {
+        "IsEmpty": false,
+        "X": -2560,
+        "Y": 368
+      },
+      "Size": {
+        "IsEmpty": false,
+        "Width": 1707,
+        "Height": 1067
+      },
+      "X": -2560,
+      "Y": 368,
+      "Width": 1707,
+      "Height": 1067,
+      "Left": -2560,
+      "Top": 368,
+      "Right": -853,
+      "Bottom": 1435,
+      "IsEmpty": false
+    },
+    "WorkingArea": {
+      "Location": {
+        "IsEmpty": false,
+        "X": -2560,
+        "Y": 368
+      },
+      "Size": {
+        "IsEmpty": false,
+        "Width": 1707,
+        "Height": 1019
+      },
+      "X": -2560,
+      "Y": 368,
+      "Width": 1707,
+      "Height": 1019,
+      "Left": -2560,
+      "Top": 368,
+      "Right": -853,
+      "Bottom": 1387,
+      "IsEmpty": false
+    },
+    "Primary": false
+  }
+]

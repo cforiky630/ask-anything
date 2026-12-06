@@ -1,0 +1,7 @@
+hover switch differing_pixels=0
+hover cleared on leave=True
+hover leave differing_pixels=9022
+hover to custom drag differing_pixels=9022
+custom drag to editable selection differing_pixels=0
+repicked candidate at click=True
+editable selection to another candidate differing_pixels=0

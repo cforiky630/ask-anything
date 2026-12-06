@@ -1,0 +1,17 @@
+ANNOTATION_MOVE before=1 after=0 selection={X=101,Y=100,Width=400,Height=250}
+DETACHED_ASK preview_disposed=True card_alive=True exception=ObjectDisposedException message=无法访问已释放的对象。
+对象名:“CapturePreviewForm”。
+ORIGINAL_CONTEXT original=The original English text. SourceText=原始英文的译文 reextract=原始英文的译文
+SELECTION_GENERATION new_overlays_before=2 after_old_fade=0 selecting=False
+PORTABLE_SECRET recovered_from_public_literal=True
+STREAM_CANCEL canceled=True task_completed_500ms_later=False
+STREAM_CANCEL after_release_task_status=RanToCompletion
+LOOPBACK_CANCEL headers_sent=True task_completed_700ms_after_cancel=False client_timeout_ms=300
+LOOPBACK_CANCEL cleanup=IOException
+STREAM_TRUNCATION status=RanToCompletion accepted_text=Only half an answer
+TRANSLATOR_UI_LOCK worker_holds_lock=True synchronous_idle_sweep_block_ms=4567
+CODE_WIDTH bitmap_width=752 required_line_width=1539 line_wrap=false
+PROTECTED_TERMS source=Open foofoo.txt and keep account_id_id unchanged. translated=打开 foo.txt,保持 account_id 不变。
+POSTPROCESS_NUMBER input=20202020 output=20
+GHOST differing_pixels=9022 bbox={X=16,Y=376,Width=353,Height=26}
+FALLBACK_IDLE loaded=True same_engine_after_180s_idle_sweep=True

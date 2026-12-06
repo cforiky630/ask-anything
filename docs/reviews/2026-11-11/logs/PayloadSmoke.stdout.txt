@@ -1,0 +1,3 @@
+wide -> 1600x450 image/png 106 KB
+noise -> 1600x1067 image/png 4635 KB
+worst -> 1600x1600 image/jpeg 2004 KB

@@ -1,0 +1,4 @@
+\\.\DISPLAY5 expected={X=0,Y=0,Width=2560,Height=1440} actual={X=0,Y=0,Width=2560,Height=1440}
+\\.\DISPLAY1 expected={X=-2560,Y=368,Width=2560,Height=1600} actual={X=-2560,Y=368,Width=2560,Height=1600}
+monitor_count=2
+secondary_selection_result={X=-2460,Y=468,Width=460,Height=300}

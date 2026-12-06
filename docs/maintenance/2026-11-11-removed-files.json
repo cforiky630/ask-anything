@@ -1,0 +1,92 @@
+[
+  {
+    "Path": ".cache\\anim_block.cs",
+    "Bytes": 11885,
+    "SHA256": "C1A905943BFE6BE0C45EA20A1C43E953BE2B96928AEDAE36B44D787E76776C77"
+  },
+  {
+    "Path": ".cache\\opustranslate.cpp",
+    "Bytes": 11195,
+    "SHA256": "92EEF32D6E1BCF9F2E444CE1C0FC6BA1B65DEF8092DFF3B01113ADB8DE42F29E"
+  },
+  {
+    "Path": "dev\\CardSmoke.exe",
+    "Bytes": 12800,
+    "SHA256": "E1E388D44151D3D333F5F6D9C3AE1FA6841A2255130931F14B0BBEFE55516CC4"
+  },
+  {
+    "Path": "dev\\SettingsSmoke.exe",
+    "Bytes": 6144,
+    "SHA256": "9DFD0448EE6F40EF60421C232A170425FA075E58C093CF485BA7F8D2303368F8"
+  },
+  {
+    "Path": "dev\\TranslateSmoke.exe",
+    "Bytes": 17408,
+    "SHA256": "7A230CFD9EBDFDBAD976353BBFBB33512D769A6492DF528F34DFD7755751C921"
+  },
+  {
+    "Path": "dev\\SizeShots.exe",
+    "Bytes": 9728,
+    "SHA256": "2978F08FBB629648AE55B11469CB450722B2B5F1E46503DFC6E2EF1B884E29A1"
+  },
+  {
+    "Path": "dev\\opustranslate.dll.old",
+    "Bytes": 564741,
+    "SHA256": "86C87A5211676D19C8676A57EE3AAC940B04534648C399CEDB7D27D5BA1B60E2"
+  },
+  {
+    "Path": "vendor\\translator\\opustranslate.dll.old",
+    "Bytes": 563464,
+    "SHA256": "63617B4944EFA7B060308B8B703391360C8706FCFF395076D4C908E28993F31A"
+  },
+  {
+    "Path": "tests\\.artifacts\\runtime\\AuditProbe.exe",
+    "Bytes": 26112,
+    "SHA256": "5AFEBA7B2B74A3B1FF69B09D07C23147A3BE6F9CC9C0381DD183670C6222D5EB"
+  },
+  {
+    "Path": "tests\\.artifacts\\runtime\\settings.json",
+    "Bytes": 2,
+    "SHA256": "44136FA355B3678A1146AD16F7E8649E94FB4FC21FE77E8310C060F61CAAFF8A"
+  },
+  {
+    "Path": "vendor\\translator\\zh-en\\config.json",
+    "Bytes": 1389,
+    "SHA256": "293D318FCE41DBF04114EAC45037BB88A32D7C4EE21011A75E24A8B98CA45AD1"
+  },
+  {
+    "Path": "vendor\\translator\\zh-en\\decoder_model_quantized.onnx",
+    "Bytes": 59842102,
+    "SHA256": "DEBCC3054B9FF9AAED972BD6E251A459ABE1E2F1402DA1EFA63163DC2F46EF73"
+  },
+  {
+    "Path": "vendor\\translator\\zh-en\\encoder_model_quantized.onnx",
+    "Bytes": 52899742,
+    "SHA256": "84D5E171B626BC8B6B220D022AC58696E9528C25DEEACCA62B5CBF4364547A99"
+  },
+  {
+    "Path": "vendor\\translator\\zh-en\\generation_config.json",
+    "Bytes": 293,
+    "SHA256": "8DC29FEF0FE82109F94EF3C2E6EA6BDED3215D357B226C34CF7B4630726766C9"
+  },
+  {
+    "Path": "vendor\\translator\\zh-en\\source.spm",
+    "Bytes": 804677,
+    "SHA256": "E27A3A1B539F4959EC72EA60E453F49156289F95D4E6000B29332EFC45616203"
+  },
+  {
+    "Path": "vendor\\translator\\zh-en\\target.spm",
+    "Bytes": 806530,
+    "SHA256": "6A881F4717CD7265F53FEA54FD3DC689C767C05338FAC7A4590F3088CB2D7855"
+  },
+  {
+    "Path": "vendor\\translator\\zh-en\\tokenizer_config.json",
+    "Bytes": 282,
+    "SHA256": "08849ACC0A539C4749D8665E9D6217735503A97871CCEBEEA8A762D5FBA1ACF7"
+  },
+  {
+    "Path": "vendor\\translator\\zh-en\\vocab.json",
+    "Bytes": 1747906,
+    "SHA256": "08A119A1DEFD522FA047CB5E3BFE3E89633E96CAA38CED0DC9CEE7EF1021A011"
+  }
+]

@@ -1,0 +1,4 @@
+settings=F:\Project\ask-everywhere\.audit\runtime\settings.json
+saved=True error=
+file={"apiKey":"v2:tZ/eedyaRn5gnA5O7klqI3W6nhXVg2x6nyOTZIL0LxLwmHeUEl2IctMYdZuEGASh","closeAfterExport":false,"colorFormat":0,"annotationColor":-1557200}
+reloaded_key=sk-smoke-0123456789abcdef close_after_export=False

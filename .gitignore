@@ -1,0 +1,12 @@
+/dev/
+/.cache/
+/tests/.artifacts/
+/dist/
+/vendor/*
+!/vendor/paddleocr/
+/vendor/paddleocr/*
+!/vendor/paddleocr/LICENSE.txt
+!/vendor/paddleocr/LICENSE-indra-ocr.txt
+!/vendor/paddleocr/NOTICE.md
+*.old
+*.tmp

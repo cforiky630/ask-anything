@@ -1,0 +1,87 @@
+[
+  {
+    "Name": "StreamSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 215
+  },
+  {
+    "Name": "PayloadSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 584
+  },
+  {
+    "Name": "SettingsSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 287
+  },
+  {
+    "Name": "AdjustSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 404
+  },
+  {
+    "Name": "BlockSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 296
+  },
+  {
+    "Name": "OcrSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 252
+  },
+  {
+    "Name": "OcrSpacingSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 454
+  },
+  {
+    "Name": "PreviewLifecycleSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 683
+  },
+  {
+    "Name": "PreviewLayoutSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 624
+  },
+  {
+    "Name": "ZoomSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 797
+  },
+  {
+    "Name": "RepaintSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 1936
+  },
+  {
+    "Name": "OverlayGhostSmoke",
+    "Status": "EXIT_3",
+    "ElapsedMs": 879
+  },
+  {
+    "Name": "OcclusionSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 156
+  },
+  {
+    "Name": "PaintCostSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 2763
+  },
+  {
+    "Name": "TranslateSmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 3205
+  },
+  {
+    "Name": "OverlaySmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 1355
+  },
+  {
+    "Name": "HotkeySmoke",
+    "Status": "EXIT_0",
+    "ElapsedMs": 95
+  }
+]

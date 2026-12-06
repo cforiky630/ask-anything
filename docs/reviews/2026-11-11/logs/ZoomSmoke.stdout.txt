@@ -1,0 +1,15 @@
+source={Width=3000, Height=9} 520x520 content={X=-3471,Y=0,Width=9900,Height=30} before={Width=9900, Height=30}
+source={Width=7, Height=1600} 520x520 content={X=0,Y=-1657,Width=23,Height=5280} before={Width=23, Height=5280}
+source={Width=900, Height=600} 520x520 content={X=-410,Y=-588,Width=2970,Height=1980} before={Width=2970, Height=1980}
+source={Width=120, Height=3000} 520x520 content={X=0,Y=-5807,Width=396,Height=9900} before={Width=396, Height=9900}
+initial source={Width=64, Height=20} client={Width=64, Height=20} content={X=0,Y=0,Width=64,Height=20}
+source={Width=64, Height=20} 520x520 content={X=0,Y=0,Width=211,Height=66} before={Width=211, Height=66}
+initial source={Width=8, Height=8} client={Width=8, Height=8} content={X=0,Y=0,Width=8,Height=8}
+source={Width=8, Height=8} 520x520 content={X=0,Y=0,Width=26,Height=26} before={Width=26, Height=26}
+initial source={Width=8, Height=70} client={Width=8, Height=70} content={X=0,Y=0,Width=8,Height=70}
+source={Width=8, Height=70} 520x520 content={X=0,Y=0,Width=26,Height=231} before={Width=26, Height=231}
+initial source={Width=70, Height=8} client={Width=70, Height=8} content={X=0,Y=0,Width=70,Height=8}
+source={Width=70, Height=8} 520x520 content={X=0,Y=0,Width=231,Height=26} before={Width=231, Height=26}
+zoom2 content={X=0,Y=0,Width=1800,Height=1200} window={X=-150,Y=0,Width=1800,Height=1200}
+anchor_image_point=450,300
+frames_checked=56
