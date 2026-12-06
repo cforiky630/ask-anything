@@ -15,6 +15,10 @@ on:
         description: 'Optional tag name to publish/update a GitHub Release (e.g. v1.0.1)'
         required: false
         default: ''
+      bootstrap_vendor_branch:
+        description: 'Optional branch containing split vendor-runtime-win-x64.zip.* seed chunks for bootstrap release'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -29,26 +33,63 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Cache vendor runtime bundle
+        if: github.event.inputs.bootstrap_vendor_branch == ''
         uses: actions/cache@v4
         with:
           path: .cache/vendor-downloads
           key: vendor-runtime-v1.0.0-60312c3e
 
       - name: Hydrate vendor runtimes and offline models
-        shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\fetch-vendor.ps1 -CacheDir .cache\vendor-downloads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bootstrapBranch = '${{ github.event.inputs.bootstrap_vendor_branch }}'
+          if ($bootstrapBranch) {
+            $cacheDir = '.cache\vendor-downloads'
+            New-Item -ItemType Directory -Path $cacheDir -Force | Out-Null
+            $seedStage = Join-Path $env:RUNNER_TEMP 'vendor-seed-checkout'
+            if (Test-Path $seedStage) { Remove-Item $seedStage -Recurse -Force }
+            New-Item -ItemType Directory -Path $seedStage -Force | Out-Null
+            git clone --depth 1 --branch $bootstrapBranch "https://github.com/${{ github.repository }}.git" $seedStage
+            if ($LASTEXITCODE -ne 0) { throw "Failed to clone bootstrap branch $bootstrapBranch" }
+            $bundlePath = Join-Path $cacheDir 'v1.0.0-vendor-runtime-win-x64.zip'
+            $outStream = [System.IO.File]::Create($bundlePath)
+            try {
+              Get-ChildItem $seedStage -Filter 'vendor-runtime-win-x64.zip.*' | Sort-Object Name | ForEach-Object {
+                $inStream = [System.IO.File]::OpenRead($_.FullName)
+                try { $inStream.CopyTo($outStream) } finally { $inStream.Dispose() }
+              }
+            } finally {
+              $outStream.Dispose()
+            }
+            Remove-Item $seedStage -Recurse -Force
+            $expectedHash = '60312c3e828a550d598b3749cc0a5f91429c85f29caaa2665094c295675a1cb6'
+            $actualHash = (Get-FileHash $bundlePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualHash -ne $expectedHash) {
+              throw "Bootstrapped vendor SHA-256 mismatch: expected $expectedHash, got $actualHash"
+            }
+            Write-Host "Assembled bootstrapped vendor bundle ($actualHash)"
+          }
+          & .\tools\fetch-vendor.ps1 -CacheDir .cache\vendor-downloads
 
       - name: Build native translation bridge (x64)
-        shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\native\build-native.ps1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\native\build-native.ps1
 
       - name: Build AskAnywhere (.NET Framework 4.8 x64)
-        shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\build.ps1
 
       - name: Run headless smoke verification suite
-        shell: pwsh
+        shell: powershell
         run: |
+          $ErrorActionPreference = 'Stop'
           $ciTests = @(
             'SettingsMigrationSmoke',
             'SettingsSmoke',
@@ -63,11 +104,11 @@ jobs:
             'AuditFixRegressionSmoke',
             'MemoryOptimizationSmoke'
           )
-          powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run.ps1 -SkipBuild -Interactive -Names $ciTests
+          & .\tests\run.ps1 -Interactive -Names $ciTests
 
       - name: Dump failed test logs
         if: failure()
-        shell: pwsh
+        shell: powershell
         run: |
           if (Test-Path .\tests\.artifacts\logs) {
             Get-ChildItem .\tests\.artifacts\logs -File | ForEach-Object {
@@ -78,8 +119,9 @@ jobs:
 
       - name: Resolve package version
         id: version
-        shell: pwsh
+        shell: powershell
         run: |
+          $ErrorActionPreference = 'Stop'
           $tagInput = '${{ github.event.inputs.release_tag }}'
           if ($tagInput) {
             $ver = $tagInput
@@ -91,10 +133,27 @@ jobs:
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Package portable ZIP and SHA256SUMS
-        shell: pwsh
+        shell: powershell
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package-release.ps1 `
-            -Version '${{ steps.version.outputs.version }}' -SkipBuild
+          $ErrorActionPreference = 'Stop'
+          $ver = '${{ steps.version.outputs.version }}'
+          & .\tools\package-release.ps1 -Version $ver -SkipBuild
+          $bootstrapBranch = '${{ github.event.inputs.bootstrap_vendor_branch }}'
+          if ($bootstrapBranch) {
+            $cachedVendor = '.cache\vendor-downloads\v1.0.0-vendor-runtime-win-x64.zip'
+            if (-not (Test-Path -LiteralPath $cachedVendor)) {
+              throw "Missing bootstrapped vendor archive at $cachedVendor"
+            }
+            $vendorOut = 'dist\vendor-runtime-win-x64.zip'
+            Copy-Item -LiteralPath $cachedVendor -Destination $vendorOut -Force
+            $h = (Get-FileHash -LiteralPath $vendorOut -Algorithm SHA256).Hash.ToLowerInvariant()
+            $sumPath = 'dist\SHA256SUMS.txt'
+            $existing = [IO.File]::ReadAllLines($sumPath)
+            $updated = @($existing) + @("$h  vendor-runtime-win-x64.zip")
+            [IO.File]::WriteAllLines($sumPath, $updated, [Text.UTF8Encoding]::new($false))
+          }
+          Get-ChildItem dist
+          Get-Content dist\SHA256SUMS.txt
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -108,14 +167,23 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: pwsh
+        shell: powershell
         run: |
+          $ErrorActionPreference = 'Stop'
           $tag = '${{ steps.version.outputs.version }}'
-          $zip = "dist/AskAnywhere-$tag-win-x64.zip"
-          $sums = 'dist/SHA256SUMS.txt'
-          gh release view $tag *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $zip $sums --clobber
+          $assets = @("dist/AskAnywhere-$tag-win-x64.zip", 'dist/SHA256SUMS.txt')
+          if (Test-Path -LiteralPath 'dist/vendor-runtime-win-x64.zip') {
+            $assets += 'dist/vendor-runtime-win-x64.zip'
+          }
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag *>$null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevEap
+          if ($exists) {
+            gh release upload $tag @assets --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
-            gh release create $tag $zip $sums --target "$env:GITHUB_SHA" --title "AskAnywhere $tag" --generate-notes
+            gh release create $tag @assets --target "$env:GITHUB_SHA" --title "AskAnywhere $tag" --generate-notes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
