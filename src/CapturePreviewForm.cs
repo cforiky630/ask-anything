@@ -304,7 +304,7 @@ namespace AskEverywhere
                 graphics.TranslateTransform(-area.X, -area.Y);
                 if (translatingImage && visible.Width > 0 && visible.Height > 0)
                     DrawBlurLoading(graphics, content, visible);
-                using (var pen = new Pen(VisualTheme.SelectionEdge))
+                using (var pen = new Pen(TopMost ? VisualTheme.SelectionEdge : VisualTheme.Track))
                     graphics.DrawRectangle(pen, 0, 0, size.Width - 1, size.Height - 1);
             }
             frameDirty = false;
@@ -750,6 +750,8 @@ namespace AskEverywhere
         public void TogglePinned()
         {
             FloatingPanel.SetTopMost(this, !TopMost);
+            frameDirty = true;
+            Invalidate();
             if (toolbar != null && !toolbar.IsDisposed)
             {
                 FloatingPanel.SetTopMost(toolbar, TopMost);
@@ -761,51 +763,61 @@ namespace AskEverywhere
         private ContextMenuStrip CreateMenu()
         {
             var menu = VisualTheme.CreateMenu();
-            if (isTextPaste)
-                menu.Items.Add("复制原始文本  Ctrl+C", null, (s, e) => CopySourceText());
-            menu.Items.Add(isTextPaste ? "复制图片" : "复制图片  Ctrl+C", null, (s, e) => CopyImage());
-            menu.Items.Add("保存图片  Ctrl+S", null, (s, e) => SaveImage());
-            menu.Items.Add("还原预览大小  Ctrl+0", null, (s, e) => ResetZoom());
+            ToolStripItem copyTextItem = isTextPaste ? menu.Items.Add("", null, (s, e) => CopySourceText()) : null;
+            ToolStripItem copyImageItem = menu.Items.Add("", null, (s, e) => CopyImage());
+            ToolStripItem saveItem = menu.Items.Add("", null, (s, e) => SaveImage());
+            ToolStripItem resetItem = menu.Items.Add("", null, (s, e) => ResetZoom());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(isTextPaste ? "查看原始文字" : "提取文字", null, async (s, e) => await ExtractAsync());
-            menu.Items.Add("翻译  Ctrl+T", null, async (s, e) => await TranslateAsync());
-            menu.Items.Add(isTextPaste ? "针对文本提问  Ctrl+Enter" : "回答图中问题  Ctrl+Enter", null, (s, e) => OpenQuestion());
+            ToolStripItem translateItem = menu.Items.Add("", null, async (s, e) => await TranslateAsync());
+            ToolStripItem askItem = menu.Items.Add("", null, (s, e) => OpenQuestion());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("设置…", null, (s, e) => openSettings());
             menu.Items.Add("关闭预览  Esc", null, (s, e) => Close());
+            Action refreshMenuLabels = () => {
+                string copy = AppPreferences.FormatCompact(ShortcutAction.Copy);
+                if (copyTextItem != null) copyTextItem.Text = "复制原始文本  " + copy;
+                copyImageItem.Text = isTextPaste ? "复制图片" : ("复制图片  " + copy);
+                saveItem.Text = "保存图片  " + AppPreferences.FormatCompact(ShortcutAction.Save);
+                resetItem.Text = "还原预览大小  " + AppPreferences.FormatCompact(ShortcutAction.ResetZoom);
+                translateItem.Text = "翻译  " + AppPreferences.FormatCompact(ShortcutAction.Translate);
+                askItem.Text = (isTextPaste ? "针对文本提问  " : "回答图中问题  ") + AppPreferences.FormatCompact(ShortcutAction.Ask);
+            };
+            refreshMenuLabels();
+            menu.Opening += (s, e) => refreshMenuLabels();
             menu.Closed += (s, e) => QueueToolbarHide();
             return menu;
         }
 
         public async void OnShortcut(object sender, KeyEventArgs e)
         {
-            if (e.Control && e.KeyCode == Keys.D0)
+            if (AppPreferences.Matches(ShortcutAction.ResetZoom, e))
             {
                 e.SuppressKeyPress = true;
                 ResetZoom();
             }
-            else if (e.Control && e.Shift && e.KeyCode == Keys.C)
-            {
-                e.SuppressKeyPress = true;
-                CopyResult();
-            }
-            else if (e.Control && e.KeyCode == Keys.C)
+            else if (AppPreferences.Matches(ShortcutAction.Copy, e))
             {
                 if (Alive(questionBar) && questionBar.HasSelectedText) return;
                 e.SuppressKeyPress = true;
                 CopyPreview();
             }
-            else if (e.Control && e.KeyCode == Keys.S)
+            else if (e.Control && e.Shift && !e.Alt && e.KeyCode == Keys.C)
+            {
+                e.SuppressKeyPress = true;
+                CopyResult();
+            }
+            else if (AppPreferences.Matches(ShortcutAction.Save, e))
             {
                 e.SuppressKeyPress = true;
                 SaveImage();
             }
-            else if (e.Control && e.KeyCode == Keys.T)
+            else if (AppPreferences.Matches(ShortcutAction.Translate, e))
             {
                 e.SuppressKeyPress = true;
                 await TranslateAsync();
             }
-            else if (e.Control && e.KeyCode == Keys.Enter)
+            else if (AppPreferences.Matches(ShortcutAction.Ask, e))
             {
                 e.SuppressKeyPress = true;
                 var cardSender = sender as ResultCard;
@@ -1544,7 +1556,7 @@ namespace AskEverywhere
                 if (questionBar != null && !questionBar.IsDisposed) questionBar.Hide();
                 if (!sourceCard.IsDisposed) sourceCard.SetAskActive(false);
             }
-            else if (e.Control && e.KeyCode == Keys.Enter)
+            else if (AppPreferences.Matches(ShortcutAction.Ask, e))
             {
                 e.SuppressKeyPress = true;
                 await AskAsync();

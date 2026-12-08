@@ -14,7 +14,8 @@ namespace AskEverywhere
     // close button dismisses a card; clicking elsewhere never does.
     internal sealed class ResultCard : GlassWindow
     {
-        private const string CopyTip = "复制 · Ctrl+C";
+        private static string CopyTipText() { return "复制 · " + AppPreferences.FormatCompact(ShortcutAction.Copy); }
+        private readonly Action shortcutsChangedHandler;
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
         private const int WM_VSCROLL = 0x0115, SB_TOP = 6;
         public const int CardWidth = QuestionBar.BarWidth;
@@ -25,12 +26,14 @@ namespace AskEverywhere
         private const int MinCardWidth = 256;
         private readonly KeyEventHandler forward;
         private readonly Action openQuestion;
+        private readonly float dpiScale;
         private readonly int headerHeight;
         private readonly int statusHeight;
         private readonly int inset;
         private readonly int bodyPad;
         private readonly int buttonSize;
         private readonly int buttonStep;
+        private int S(int dip) { return VisualTheme.Scale(dip, dpiScale); }
         private readonly Label title;
         private readonly IconButton ask;
         private readonly IconButton translate;
@@ -79,28 +82,28 @@ namespace AskEverywhere
         public ResultCard(ResultKind kind, string heading, KeyEventHandler forward, Action openQuestion) : base(VisualTheme.RadiusWindow)
         {
             Kind = kind;
+            BackColor = VisualTheme.SheetBottom;
             TopMost = true;
             this.forward = forward;
             this.openQuestion = openQuestion;
-            float dpiScale = 1f;
-            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpiScale = Math.Max(1f, g.DpiX / 96f);
-            headerHeight = (int)Math.Round(Header * dpiScale);
-            statusHeight = (int)Math.Round(StatusHeight * dpiScale);
-            inset = (int)Math.Round(Inset * dpiScale);
-            bodyPad = (int)Math.Round(BodyPad * dpiScale);
-            buttonSize = (int)Math.Round(28 * dpiScale);
-            buttonStep = buttonSize + Math.Max(1, (int)Math.Round(dpiScale));
-            int scaledCardWidth = (int)Math.Round(CardWidth * dpiScale);
+            dpiScale = VisualTheme.ScreenDpiScale();
+            headerHeight = S(Header);
+            statusHeight = S(StatusHeight);
+            inset = S(Inset);
+            bodyPad = S(BodyPad);
+            buttonSize = S(28);
+            buttonStep = buttonSize + Math.Max(1, S(1));
+            int scaledCardWidth = S(CardWidth);
 
             originalHeading = heading ?? "";
             Icon = VisualTheme.WindowIcon;
             Text = kind == ResultKind.Answer ? "AskAnywhere · 回答" : "AskAnywhere · 识别文字";
-            MinimumSize = new Size((int)Math.Round(MinCardWidth * dpiScale), headerHeight + inset);
-            Size = new Size(scaledCardWidth, (int)Math.Round(80 * dpiScale));
-            maxHeight = Math.Max(240, Screen.PrimaryScreen.WorkingArea.Height * 2 / 3);
+            MinimumSize = new Size(S(MinCardWidth), headerHeight + inset);
+            Size = new Size(scaledCardWidth, S(80));
+            maxHeight = Math.Max(S(240), Screen.PrimaryScreen.WorkingArea.Height * 2 / 3);
 
             int titleTop = Math.Max(4, (headerHeight - buttonSize) / 2);
-            title = VisualTheme.Label(heading, (int)Math.Round(14 * dpiScale), titleTop, 200, buttonSize, 9.5f, VisualTheme.Ink, true);
+            title = VisualTheme.Label(heading, S(14), titleTop, 200, buttonSize, 9.5f, VisualTheme.Ink, true);
             title.AutoEllipsis = true;
             title.UseMnemonic = false;
             tips.SetToolTip(title, heading);
@@ -108,10 +111,10 @@ namespace AskEverywhere
 
             if (kind == ResultKind.Extraction && openQuestion != null)
             {
-                ask = HeaderButton(Glyph.Ask, "提问 · Ctrl+Enter");
+                ask = HeaderButton(Glyph.Ask, "提问 · " + AppPreferences.FormatCompact(ShortcutAction.Ask));
                 ask.Click += (s, e) => this.openQuestion();
             }
-            translate = HeaderButton(Glyph.Translate, "翻译 · Ctrl+T");
+            translate = HeaderButton(Glyph.Translate, "翻译 · " + AppPreferences.FormatCompact(ShortcutAction.Translate));
             translate.Click += async (s, e) => await ToggleTranslateAsync();
             translate.MouseUp += (s, e) => {
                 if (e.Button != MouseButtons.Right || Busy) return;
@@ -124,13 +127,14 @@ namespace AskEverywhere
             pin.Click += (s, e) => SetPinned(!Pinned);
             detach = HeaderButton(Glyph.Detach, "分离");
             detach.Click += (s, e) => Detach();
-            copy = HeaderButton(Glyph.Copy, CopyTip);
+            copy = HeaderButton(Glyph.Copy, CopyTipText());
             copy.Click += (s, e) => CopyResult();
             close = HeaderButton(Glyph.Close, "关闭");
+            close.DangerHover = true;
             close.Click += (s, e) => Close();
 
             body = new SurfacePanel { Location = new Point(inset, headerHeight), Radius = VisualTheme.RadiusField,
-                Fill = VisualTheme.Paper, Bordered = false, Visible = false };
+                Fill = VisualTheme.Paper, Bordered = true, Visible = false };
             int viewWidth = scaledCardWidth - inset * 2 - bodyPad * 2;
             if (kind == ResultKind.Answer)
             {
@@ -164,9 +168,11 @@ namespace AskEverywhere
                 noticeTimer.Stop();
                 copy.Glyph = Glyph.Copy;
                 copy.Active = false;
-                tips.SetToolTip(copy, CopyTip);
+                tips.SetToolTip(copy, CopyTipText());
                 if (status.Text != baseStatus) ApplyStatus(baseStatus);
             };
+            shortcutsChangedHandler = RefreshShortcutTips;
+            AppPreferences.ShortcutsChanged += shortcutsChangedHandler;
 
             // Dragging a card (past the 4px threshold) pulls it off the preview.
             VisualTheme.AllowDrag(this, this, Detach);
@@ -243,11 +249,6 @@ namespace AskEverywhere
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            if (body != null && body.Visible)
-            {
-                using (var line = new Pen(VisualTheme.Field))
-                    e.Graphics.DrawLine(line, 12, headerHeight - 1, Width - 12, headerHeight - 1);
-            }
         }
 
         public void SetAskActive(bool value)
@@ -286,20 +287,27 @@ namespace AskEverywhere
 
         private async void OnKey(object sender, KeyEventArgs e)
         {
-            if (e.Control && e.KeyCode == Keys.C)
+            if (AppPreferences.Matches(ShortcutAction.Copy, e))
             {
-                if (!e.Shift && HasSelectedText) return;
+                if (e.Control && !e.Shift && !e.Alt && e.KeyCode == Keys.C && HasSelectedText) return;
                 e.SuppressKeyPress = true;
                 CopyResult();
                 return;
             }
-            if (e.Control && e.KeyCode == Keys.T)
+            if (e.Control && e.Shift && !e.Alt && e.KeyCode == Keys.C)
+            {
+                e.SuppressKeyPress = true;
+                CopyResult();
+                return;
+            }
+            if (e.Control && !e.Shift && !e.Alt && e.KeyCode == Keys.C && HasSelectedText) return;
+            if (AppPreferences.Matches(ShortcutAction.Translate, e))
             {
                 e.SuppressKeyPress = true;
                 await ToggleTranslateAsync();
                 return;
             }
-            if (e.Control && e.KeyCode == Keys.Enter && ask != null && openQuestion != null)
+            if (AppPreferences.Matches(ShortcutAction.Ask, e) && ask != null && openQuestion != null)
             {
                 e.SuppressKeyPress = true;
                 openQuestion();
@@ -330,7 +338,7 @@ namespace AskEverywhere
                 noticeTimer.Stop();
                 copy.Glyph = Glyph.Copy;
                 copy.Active = false;
-                tips.SetToolTip(copy, CopyTip);
+                tips.SetToolTip(copy, CopyTipText());
             }
             baseStatus = value ?? "";
             ApplyStatus(baseStatus);
@@ -347,8 +355,20 @@ namespace AskEverywhere
         private void ApplyStatus(string value)
         {
             if (IsDisposed) return;
-            status.Text = value;
-            tips.SetToolTip(status, TextRenderer.MeasureText(value, status.Font).Width > status.Width ? value : "");
+            string text = value ?? "";
+            status.Text = text;
+            if (text.IndexOf("已复制", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("已完成", StringComparison.Ordinal) >= 0)
+                status.ForeColor = VisualTheme.SuccessInk;
+            else if (text.IndexOf("失败", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("错误", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("不可用", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("未配置", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("先配置", StringComparison.Ordinal) >= 0)
+                status.ForeColor = VisualTheme.DangerInk;
+            else
+                status.ForeColor = VisualTheme.Muted;
+            tips.SetToolTip(status, TextRenderer.MeasureText(text, status.Font).Width > status.Width ? text : "");
             LayoutCard();
         }
 
@@ -520,12 +540,21 @@ namespace AskEverywhere
             tips.SetToolTip(title, text);
         }
 
+        private void RefreshShortcutTips()
+        {
+            if (IsDisposed) return;
+            if (ask != null) tips.SetToolTip(ask, "提问 · " + AppPreferences.FormatCompact(ShortcutAction.Ask));
+            if (copy != null && !noticeTimer.Enabled) tips.SetToolTip(copy, CopyTipText());
+            UpdateTranslateButton();
+        }
+
         private void UpdateTranslateButton()
         {
             if (translate == null || IsDisposed) return;
             translate.Active = showingTranslation;
             translate.CloudTranslation = cloudTranslation;
-            string tip = (showingTranslation ? "还原 · Ctrl+T" : (cloudTranslation ? "云翻译 · Ctrl+T" : "翻译 · Ctrl+T")) +
+            string trans = AppPreferences.FormatCompact(ShortcutAction.Translate);
+            string tip = (showingTranslation ? ("还原 · " + trans) : (cloudTranslation ? ("云翻译 · " + trans) : ("翻译 · " + trans))) +
                 (cloudTranslation ? " · 右键切换本地" : " · 右键切换云端");
             translate.AccessibleName = tip;
             tips.SetToolTip(translate, tip);
@@ -574,16 +603,16 @@ namespace AskEverywhere
                 int maxViewHeight = Math.Max(20, (userSized ? ClientSize.Height : maxHeight) - chrome);
                 bool overflows = contentHeight > maxViewHeight + 2;
                 int bodyWidth = ClientSize.Width - inset * 2;
-                int desiredWidth = bodyWidth - bodyPad * 2 - (overflows ? scroll.Width + 6 : 0);
+                int desiredWidth = bodyWidth - bodyPad * 2 - (overflows ? scroll.Width + S(6) : 0);
                 if (view.Width != desiredWidth) view.Width = desiredWidth;
-                int viewHeight = userSized ? maxViewHeight : Math.Max(20, Math.Min(contentHeight, maxViewHeight));
+                int viewHeight = userSized ? maxViewHeight : Math.Max(S(20), Math.Min(contentHeight, maxViewHeight));
                 view.Height = viewHeight;
                 body.Bounds = new Rectangle(inset, headerHeight, bodyWidth, viewHeight + bodyPad * 2);
-                scroll.Bounds = new Rectangle(bodyWidth - scroll.Width - 5, bodyPad - 2, scroll.Width, viewHeight + 4);
+                scroll.Bounds = new Rectangle(bodyWidth - scroll.Width - S(5), bodyPad - S(2), scroll.Width, viewHeight + S(4));
                 body.Visible = true;
                 scroll.UpdateMetrics(contentHeight, stickToBottom);
                 stickToBottom = false;
-                status.Top = body.Bottom + 3;
+                status.Top = body.Bottom + S(3);
                 height = body.Bottom + (hasStatus ? statusHeight : 0) + inset;
                 // Everything fits: keep the first line in view instead of a scrolled tail.
                 if (contentHeight <= viewHeight && view.IsHandleCreated)
@@ -593,7 +622,7 @@ namespace AskEverywhere
             {
                 scroll.UpdateMetrics(0);
                 body.Visible = false;
-                status.Top = headerHeight - 4;
+                status.Top = headerHeight - S(4);
                 height = headerHeight + (hasStatus ? statusHeight : 0) + inset;
             }
             status.Visible = hasStatus;
@@ -605,6 +634,7 @@ namespace AskEverywhere
         {
             if (disposing)
             {
+                if (shortcutsChangedHandler != null) AppPreferences.ShortcutsChanged -= shortcutsChangedHandler;
                 // Closing a card abandons its request; the caller still disposes the source.
                 CancellationTokenSource pending = request;
                 if (pending != null) { try { pending.Cancel(); } catch (ObjectDisposedException) { } }

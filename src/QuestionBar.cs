@@ -236,11 +236,12 @@ namespace AskEverywhere
         private const int EM_LINESCROLL = 0x00B6;
         private const int EM_GETFIRSTVISIBLELINE = 0x00CE;
         public const int BarWidth = 392;
-        private const int Pad = 2;
-        private const int SidePad = ResizeBorder;
-        private const int FieldMin = 40;
-        private const int SendSize = 30;
         private const int MaxLines = 5;
+        private readonly float dpiScale;
+        private readonly int pad;
+        private readonly int sidePad;
+        private readonly int fieldMin;
+        private readonly int sendSize;
         private readonly SurfacePanel field;
         private readonly CueTextBox question;
         private readonly LineScrollBar scroll;
@@ -249,6 +250,7 @@ namespace AskEverywhere
         private readonly ToolTip tips = new ToolTip();
         private readonly int lineHeight;
         private bool hasPartialSelection;
+        private int S(int dip) { return VisualTheme.Scale(dip, dpiScale); }
 
         public QuestionBar(CapturePreviewForm preview)
             : this(preview.TopMost, () => preview.AskAsync(), preview.OnShortcut)
@@ -257,13 +259,21 @@ namespace AskEverywhere
 
         public QuestionBar(bool topMost, Func<Task> onAsk, KeyEventHandler onShortcut) : base(VisualTheme.RadiusWindow)
         {
+            dpiScale = VisualTheme.ScreenDpiScale();
+            pad = S(4);
+            sidePad = Math.Max(ResizeBorder, S(ResizeBorder));
+            fieldMin = S(40);
+            sendSize = S(30);
+            int barWidth = S(BarWidth);
+
             Icon = VisualTheme.WindowIcon;
             Text = "AskAnywhere · 提问";
+            BackColor = VisualTheme.SheetBottom;
             TopMost = topMost;
-            MinimumSize = new Size(240, FieldMin + Pad * 2);
-            Size = new Size(BarWidth, FieldMin + Pad * 2);
+            MinimumSize = new Size(S(240), fieldMin + pad * 2);
+            Size = new Size(barWidth, fieldMin + pad * 2);
 
-            field = new SurfacePanel { Location = new Point(SidePad, Pad), Radius = 10, Fill = VisualTheme.Paper, Bordered = false };
+            field = new SurfacePanel { Location = new Point(sidePad, pad), Radius = S(10), Fill = VisualTheme.Paper, Bordered = true };
             question = new CueTextBox {
                 Multiline = true, WordWrap = true, AcceptsReturn = true,
                 // No scrollbar chrome: the field grows to a few lines, then scrolls by wheel or keys.
@@ -275,20 +285,24 @@ namespace AskEverywhere
             field.Controls.Add(question);
             scroll = new LineScrollBar(question, MaxLines);
             field.Controls.Add(scroll);
-            send = new IconButton { Glyph = Glyph.Send, Size = new Size(SendSize, SendSize), Radius = 8,
+            send = new IconButton { Glyph = Glyph.Send, Size = new Size(sendSize, sendSize), Radius = S(8),
                 Primary = true, AccessibleName = "发送" };
             send.Click += async (s, e) => { if (onAsk != null) await onAsk(); };
             field.Controls.Add(send);
             Controls.Add(field);
             includeFullText = new CheckBox {
                 AutoSize = true, Visible = false, Text = "附带全文", AccessibleName = "附带全文",
-                Font = VisualTheme.CaptionFont, ForeColor = VisualTheme.Ink, BackColor = VisualTheme.Paper
+                Font = VisualTheme.CaptionFont, ForeColor = VisualTheme.Muted, BackColor = VisualTheme.SheetBottom
             };
+            includeFullText.CheckedChanged += (s, e) =>
+                includeFullText.ForeColor = includeFullText.Checked ? VisualTheme.Ink : VisualTheme.Muted;
             Controls.Add(includeFullText);
             tips.SetToolTip(send, "发送 · Enter");
             tips.SetToolTip(includeFullText, "发送所选片段时，也发送来源卡片的全部文字");
             VisualTheme.StyleToolTip(tips);
 
+            question.GotFocus += (s, e) => field.FocusedRing = true;
+            question.LostFocus += (s, e) => field.FocusedRing = false;
             // Clicking the field's padding puts the caret in the text, the glass rim drags.
             field.MouseDown += (s, e) => question.Focus();
             VisualTheme.AllowDrag(this, this);
@@ -321,7 +335,7 @@ namespace AskEverywhere
 
         protected override void OnSizeChanged(EventArgs e)
         {
-            if (field != null && field.Width != ClientSize.Width - SidePad * 2)
+            if (field != null && field.Width != ClientSize.Width - sidePad * 2)
                 LayoutField();
             base.OnSizeChanged(e);
         }
@@ -359,30 +373,32 @@ namespace AskEverywhere
 
         private void LayoutField()
         {
-            int width = ClientSize.Width - SidePad * 2;
-            const int left = 12;
-            int textWidth = width - left - SendSize - 12;
+            int width = ClientSize.Width - sidePad * 2;
+            int left = S(12);
+            int rightGap = S(12);
+            int textWidth = width - left - sendSize - rightGap;
             question.Width = textWidth;
             int totalLines = CountWrappedLines();
             if (totalLines > MaxLines)
             {
-                textWidth -= scroll.Width + 4;
+                textWidth -= scroll.Width + S(4);
                 question.Width = textWidth;
                 totalLines = CountWrappedLines();
             }
             int lines = Math.Min(MaxLines, totalLines);
             int textHeight = lines * lineHeight;
-            int fieldHeight = Math.Max(FieldMin, textHeight + 18);
+            int fieldHeight = Math.Max(fieldMin, textHeight + S(18));
             bool grew = question.Height != textHeight;
             question.Bounds = new Rectangle(left, (fieldHeight - textHeight) / 2, textWidth, textHeight);
             // The button sits on the last line, the way chat inputs keep it reachable.
-            send.Location = new Point(width - SendSize - 5, fieldHeight - SendSize - 5);
-            scroll.Bounds = new Rectangle(send.Left - scroll.Width - 2, question.Top, scroll.Width, textHeight);
+            int sendInset = S(5);
+            send.Location = new Point(width - sendSize - sendInset, fieldHeight - sendSize - sendInset);
+            scroll.Bounds = new Rectangle(send.Left - scroll.Width - S(2), question.Top, scroll.Width, textHeight);
             scroll.UpdateLines(totalLines);
             field.Size = new Size(width, fieldHeight);
-            includeFullText.Location = new Point(SidePad + left, field.Bottom);
-            int height = fieldHeight + Pad * 2;
-            if (hasPartialSelection) height += includeFullText.PreferredSize.Height + 4;
+            includeFullText.Location = new Point(sidePad + left, field.Bottom + S(2));
+            int height = fieldHeight + pad * 2;
+            if (hasPartialSelection) height += includeFullText.PreferredSize.Height + S(4);
             if (Height != height) Height = height;
             // A one-line edit scrolls its first line away when the text wraps; once the
             // field has grown to fit, bring that line back.
@@ -432,7 +448,7 @@ namespace AskEverywhere
             BackColor = Color.Transparent;
             Cursor = Cursors.Hand;
             TabStop = false;
-            Width = 6;
+            Width = VisualTheme.Scale(6, VisualTheme.ScreenDpiScale());
             Visible = false;
             target.MouseWheel += (s, e) => HandleWheel(e.Delta);
             target.KeyUp += (s, e) => Invalidate();

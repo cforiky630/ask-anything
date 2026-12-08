@@ -14,11 +14,12 @@ namespace AskEverywhere
     {
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int cx, int cy, uint flags);
         private const uint SWP_NOSIZE = 0x0001, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010, SWP_NOOWNERZORDER = 0x0200;
-        private const int ShadowInset = 6;
-        private const int SwatchSize = 22;
-        private const int Gap = 6;
-        private const int Edge = 8;
-        private const int Radius = 11;
+        private readonly float dpiScale;
+        private readonly int shadowInset;
+        private readonly int swatchSize;
+        private readonly int gap;
+        private readonly int edge;
+        private readonly int radius;
         private const int WsExToolWindow = 0x00000080;
         private const int WsExLayered = 0x00080000;
         private const int WsExNoActivate = 0x08000000;
@@ -43,9 +44,16 @@ namespace AskEverywhere
         private int hovered = -1;
         private FrameBuffer layer;
         private bool fallbackPaint;
+        private int S(int dip) { return VisualTheme.Scale(dip, dpiScale); }
 
         public ColorPalette(Color current, Action<Color> picked)
         {
+            dpiScale = VisualTheme.ScreenDpiScale();
+            shadowInset = S(6);
+            swatchSize = S(22);
+            gap = S(6);
+            edge = S(8);
+            radius = S(11);
             this.current = current;
             this.picked = picked;
             FormBorderStyle = FormBorderStyle.None;
@@ -81,25 +89,26 @@ namespace AskEverywhere
         {
             get
             {
-                return new Size(ShadowInset * 2 + Edge * 2 + SlotCount * SwatchSize + (SlotCount - 1) * Gap,
-                    ShadowInset * 2 + Edge * 2 + SwatchSize);
+                return new Size(shadowInset * 2 + edge * 2 + SlotCount * swatchSize + (SlotCount - 1) * gap,
+                    shadowInset * 2 + edge * 2 + swatchSize);
             }
         }
 
         private Rectangle BodyBounds
         {
-            get { return new Rectangle(ShadowInset, ShadowInset, StripSize.Width - ShadowInset * 2, StripSize.Height - ShadowInset * 2); }
+            get { return new Rectangle(shadowInset, shadowInset, StripSize.Width - shadowInset * 2, StripSize.Height - shadowInset * 2); }
         }
 
         private Rectangle SwatchBounds(int index)
         {
-            return new Rectangle(ShadowInset + Edge + index * (SwatchSize + Gap), ShadowInset + Edge, SwatchSize, SwatchSize);
+            return new Rectangle(shadowInset + edge + index * (swatchSize + gap), shadowInset + edge, swatchSize, swatchSize);
         }
 
         private int HitSwatch(Point point)
         {
+            int inflate = S(2);
             for (int i = 0; i < SlotCount; i++)
-                if (Rectangle.Inflate(SwatchBounds(i), 2, 2).Contains(point)) return i;
+                if (Rectangle.Inflate(SwatchBounds(i), inflate, inflate).Contains(point)) return i;
             return -1;
         }
 
@@ -111,7 +120,7 @@ namespace AskEverywhere
             Rectangle work = Screen.FromRectangle(bar).WorkingArea;
             // Same rule as every other floating panel: under the strip, above it when the
             // screen runs out, never beside it.
-            Point next = FloatingPanel.UnderOrAbove(bar, size.Width, size.Height, size.Height, work, Gap,
+            Point next = FloatingPanel.UnderOrAbove(bar, size.Width, size.Height, size.Height, work, gap,
                 slot.Left + slot.Width / 2 - size.Width / 2);
             if (Location == next && Visible) return;
             if (IsHandleCreated && Visible)
@@ -214,7 +223,7 @@ namespace AskEverywhere
             fallbackPaint = true;
             UpdateStyles();
             Region prevRegion = Region;
-            using (GraphicsPath outline = VisualTheme.Round(BodyBounds, Radius)) Region = new Region(outline);
+            using (GraphicsPath outline = VisualTheme.Round(BodyBounds, radius)) Region = new Region(outline);
             if (prevRegion != null) prevRegion.Dispose();
             Invalidate();
         }
@@ -230,22 +239,28 @@ namespace AskEverywhere
             Rectangle body = BodyBounds;
             if (shadow)
             {
-                for (int spread = 5; spread > 0; spread--)
+                int maxSpread = Math.Max(4, S(5));
+                for (int spread = maxSpread; spread > 0; spread--)
                 {
                     Rectangle softEdge = Rectangle.Inflate(body, spread, spread);
                     softEdge.Offset(0, 1);
-                    using (GraphicsPath path = VisualTheme.Round(softEdge, Radius + spread))
-                    using (var fill = new SolidBrush(Color.FromArgb(8 - spread, VisualTheme.Ink)))
+                    int alpha = Math.Max(1, (maxSpread + 3) - spread);
+                    using (GraphicsPath path = VisualTheme.Round(softEdge, radius + spread))
+                    using (var fill = new SolidBrush(Color.FromArgb(alpha, VisualTheme.Ink)))
                         graphics.FillPath(fill, path);
                 }
             }
-            using (GraphicsPath bodyPath = VisualTheme.Round(body, Radius))
+            using (GraphicsPath bodyPath = VisualTheme.Round(body, radius))
             using (var surface = new LinearGradientBrush(body, VisualTheme.SheetTop, VisualTheme.SheetBottom, LinearGradientMode.Vertical))
-            using (var edge = new Pen(Color.FromArgb(23, VisualTheme.Ink)))
+            using (var edgePen = new Pen(VisualTheme.BorderStrong))
             {
                 graphics.FillPath(surface, bodyPath);
-                graphics.DrawPath(edge, bodyPath);
+                graphics.DrawPath(edgePen, bodyPath);
             }
+            int chipRadius = S(6);
+            int haloPad = S(2);
+            int haloRadius = S(7);
+            float focusWidth = Math.Max(1.5f, 1.8f * dpiScale);
             for (int i = 0; i < SlotCount; i++)
             {
                 Rectangle swatch = SwatchBounds(i);
@@ -254,26 +269,30 @@ namespace AskEverywhere
                     DrawCustomSlot(graphics, swatch);
                     continue;
                 }
-                if (hovered == i)
+                bool selected = Swatches[i].ToArgb() == current.ToArgb();
+                if (hovered == i && !selected)
                 {
-                    using (GraphicsPath halo = VisualTheme.Round(Rectangle.Inflate(swatch, 2, 2), 7))
+                    using (GraphicsPath halo = VisualTheme.Round(Rectangle.Inflate(swatch, haloPad, haloPad), haloRadius))
                     using (var fill = new SolidBrush(VisualTheme.Hover))
                         graphics.FillPath(fill, halo);
                 }
                 // A white swatch on a white sheet needs a real hairline to read at all.
-                int ringAlpha = Swatches[i].GetBrightness() > 0.85f ? 80 : 28;
-                using (GraphicsPath chip = VisualTheme.Round(swatch, 6))
+                int ringAlpha = Swatches[i].GetBrightness() > 0.85f ? 85 : 34;
+                using (GraphicsPath chip = VisualTheme.Round(swatch, chipRadius))
                 using (var fill = new SolidBrush(Swatches[i]))
                 using (var ring = new Pen(Color.FromArgb(ringAlpha, VisualTheme.Ink)))
                 {
                     graphics.FillPath(fill, chip);
                     graphics.DrawPath(ring, chip);
                 }
-                if (Swatches[i].ToArgb() == current.ToArgb())
+                if (selected)
                 {
-                    Rectangle mark = Rectangle.Inflate(swatch, -7, -7);
+                    using (GraphicsPath activeRing = VisualTheme.Round(Rectangle.Inflate(swatch, haloPad, haloPad), haloRadius))
+                    using (var accentPen = new Pen(VisualTheme.Accent, focusWidth))
+                        graphics.DrawPath(accentPen, activeRing);
+                    Rectangle mark = Rectangle.Inflate(swatch, -S(7), -S(7));
                     Color tick = Swatches[i].GetBrightness() > 0.62f ? VisualTheme.Ink : VisualTheme.Paper;
-                    using (var check = new Pen(Color.FromArgb(235, tick), 1.7f))
+                    using (var check = new Pen(Color.FromArgb(240, tick), 1.7f * dpiScale))
                     {
                         check.StartCap = LineCap.Round;
                         check.EndCap = LineCap.Round;
@@ -295,9 +314,11 @@ namespace AskEverywhere
             bool active = true;
             foreach (Color candidate in Swatches)
                 if (candidate.ToArgb() == current.ToArgb()) { active = false; break; }
-            if (hovered == CustomSlot)
+            int haloPad = S(2);
+            int haloRadius = S(7);
+            if (hovered == CustomSlot && !active)
             {
-                using (GraphicsPath halo = VisualTheme.Round(Rectangle.Inflate(swatch, 2, 2), 7))
+                using (GraphicsPath halo = VisualTheme.Round(Rectangle.Inflate(swatch, haloPad, haloPad), haloRadius))
                 using (var fill = new SolidBrush(VisualTheme.Hover))
                     graphics.FillPath(fill, halo);
             }
@@ -307,20 +328,26 @@ namespace AskEverywhere
                 Color.FromArgb(234, 200, 48), Color.FromArgb(52, 168, 83),
                 Color.FromArgb(37, 166, 187), Color.FromArgb(59, 130, 246),
                 Color.FromArgb(139, 92, 246), Color.FromArgb(223, 73, 157) };
-            Rectangle disc = Rectangle.Inflate(swatch, -1, -1);
+            Rectangle disc = Rectangle.Inflate(swatch, -S(1), -S(1));
             for (int i = 0; i < wheel.Length; i++)
             {
                 using (var sector = new SolidBrush(wheel[i]))
                     graphics.FillPie(sector, disc, -90 + i * 45, 46);
             }
-            var centre = Rectangle.Inflate(swatch, -5, -5);
+            var centre = Rectangle.Inflate(swatch, -S(5), -S(5));
             Color centreColor = active ? current : VisualTheme.Paper;
             using (var fill = new SolidBrush(centreColor)) graphics.FillEllipse(fill, centre);
             using (var ring = new Pen(Color.FromArgb(45, VisualTheme.Ink))) graphics.DrawEllipse(ring, disc);
-            var mark = Rectangle.Inflate(swatch, -7, -7);
+            if (active)
+            {
+                using (GraphicsPath activeRing = VisualTheme.Round(Rectangle.Inflate(swatch, haloPad, haloPad), haloRadius))
+                using (var accentPen = new Pen(VisualTheme.Accent, Math.Max(1.5f, 1.8f * dpiScale)))
+                    graphics.DrawPath(accentPen, activeRing);
+            }
+            var mark = Rectangle.Inflate(swatch, -S(7), -S(7));
             double luminance = centreColor.R * .299 + centreColor.G * .587 + centreColor.B * .114;
             Color plusColor = luminance >= 150 ? VisualTheme.Ink : Color.White;
-            using (var plus = new Pen(plusColor, 1.7f))
+            using (var plus = new Pen(plusColor, 1.7f * dpiScale))
             {
                 plus.StartCap = LineCap.Round;
                 plus.EndCap = LineCap.Round;

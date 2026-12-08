@@ -19,6 +19,8 @@ namespace AskEverywhere
         [DllImport("user32.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern IntPtr WindowFromPoint(Point point);
         [DllImport("user32.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
         [DllImport("dwmapi.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
+        [DllImport("dwmapi.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out NativeRect value, int size);
+        private const int DwmwaExtendedFrameBounds = 9;
         [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
 
         public static IntPtr WindowAt(Point point)
@@ -29,10 +31,30 @@ namespace AskEverywhere
 
         public static Rectangle BoundsOf(IntPtr window)
         {
+            Rectangle bounds;
+            return TryGetWindowBounds(window, out bounds) ? bounds : Rectangle.Empty;
+        }
+
+        private static bool TryGetWindowBounds(IntPtr window, out Rectangle bounds)
+        {
+            bounds = Rectangle.Empty;
+            if (window == IntPtr.Zero) return false;
             NativeRect native;
-            return window != IntPtr.Zero && GetWindowRect(window, out native)
-                ? Rectangle.FromLTRB(native.Left, native.Top, native.Right, native.Bottom)
-                : Rectangle.Empty;
+            try
+            {
+                if (DwmGetWindowAttribute(window, DwmwaExtendedFrameBounds, out native, Marshal.SizeOf(typeof(NativeRect))) == 0 &&
+                    native.Right > native.Left && native.Bottom > native.Top)
+                {
+                    bounds = Rectangle.FromLTRB(native.Left, native.Top, native.Right, native.Bottom);
+                    return true;
+                }
+            }
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
+            if (!GetWindowRect(window, out native) || native.Right <= native.Left || native.Bottom <= native.Top)
+                return false;
+            bounds = Rectangle.FromLTRB(native.Left, native.Top, native.Right, native.Bottom);
+            return true;
         }
 
         // What is left of "target" once every "hole" is cut out. Used to stop the
@@ -88,9 +110,8 @@ namespace AskEverywhere
                 if (processId == ownProcess) return true;
                 int cloaked;
                 if (DwmGetWindowAttribute(window, 14, out cloaked, sizeof(int)) == 0 && cloaked != 0) return true;
-                NativeRect native;
-                if (!GetWindowRect(window, out native)) return true;
-                Rectangle region = Rectangle.FromLTRB(native.Left, native.Top, native.Right, native.Bottom);
+                Rectangle region;
+                if (!TryGetWindowBounds(window, out region)) return true;
                 if (region.Width < 16 || region.Height < 16) return true;
                 // EnumWindows includes hit-test-transparent windows. Keep
                 // windows that WindowFromPoint can actually reach.

@@ -4,5 +4,5 @@ using System.Runtime.Versioning;
 [assembly: AssemblyTitle("AskAnywhere")]
 [assembly: AssemblyProduct("AskAnywhere")]
 [assembly: AssemblyDescription("Screen capture, translation and instant questions from anywhere.")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]

@@ -117,6 +117,33 @@ namespace AskEverywhere
         public static readonly Color CloudInk = Color.FromArgb(161, 104, 20);
         public static readonly Color SelectionShade = Color.FromArgb(100, 12, 12, 14);
         public static readonly Color SelectionEdge = Color.FromArgb(59, 130, 246);
+        public static readonly Color SelectionHoverEdge = Color.FromArgb(0, 174, 255);
+        public static readonly Color SelectionHoverInner = Color.FromArgb(205, 255, 255, 255);
+        public static readonly Color Accent = Color.FromArgb(37, 99, 235);
+        public static readonly Color AccentHover = Color.FromArgb(29, 78, 216);
+        public static readonly Color AccentTint = Color.FromArgb(239, 246, 255);
+        public static readonly Color AccentRing = Color.FromArgb(147, 197, 253);
+        public static readonly Color Success = Color.FromArgb(16, 185, 129);
+        public static readonly Color SuccessFill = Color.FromArgb(236, 253, 245);
+        public static readonly Color SuccessInk = Color.FromArgb(4, 120, 87);
+        public static readonly Color Warning = Color.FromArgb(245, 158, 11);
+        public static readonly Color WarningFill = Color.FromArgb(255, 251, 235);
+        public static readonly Color WarningInk = Color.FromArgb(180, 83, 9);
+        public static readonly Color Danger = Color.FromArgb(239, 68, 68);
+        public static readonly Color DangerFill = Color.FromArgb(254, 242, 242);
+        public static readonly Color DangerInk = Color.FromArgb(185, 28, 28);
+        public static readonly Color BorderStrong = Color.FromArgb(42, 24, 24, 27);
+
+        public static float ScreenDpiScale()
+        {
+            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+                return Math.Max(1f, g.DpiX / 96f);
+        }
+
+        public static int Scale(int dip, float scale)
+        {
+            return (int)Math.Round(dip * scale);
+        }
 
         // One type scale for the whole app. Every label, HUD readout and tooltip uses one
         // of these, so nothing ends up visibly larger than its neighbours.
@@ -141,24 +168,28 @@ namespace AskEverywhere
             tip.Popup += delegate(object sender, PopupEventArgs e)
             {
                 string caption = tip.GetToolTip(e.AssociatedControl) ?? "";
+                float scale = ScreenDpiScale();
                 Size text = TextRenderer.MeasureText(caption, CaptionFont, Size.Empty, measureFlags);
-                e.ToolTipSize = new Size(Math.Max(24, Math.Min(420, text.Width + 16)), Math.Max(20, text.Height + 10));
+                e.ToolTipSize = new Size(
+                    Math.Max(Scale(24, scale), Math.Min(Scale(440, scale), text.Width + Scale(18, scale))),
+                    Math.Max(Scale(22, scale), text.Height + Scale(10, scale)));
                 RoundToolTipFor(e.AssociatedControl, e.ToolTipSize);
             };
             tip.Draw += delegate(object sender, DrawToolTipEventArgs e)
             {
                 Graphics g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
                 Rectangle bounds = new Rectangle(Point.Empty, e.Bounds.Size);
                 g.Clear(Paper);
                 using (GraphicsPath path = Round(bounds, 5))
                 using (var fill = new SolidBrush(Paper))
-                using (var edge = new Pen(Track))
+                using (var edge = new Pen(BorderStrong))
                 {
                     g.FillPath(fill, path);
                     g.DrawPath(edge, path);
                 }
-                TextRenderer.DrawText(g, e.ToolTipText ?? "", CaptionFont, bounds, GraphiteHover,
+                TextRenderer.DrawText(g, e.ToolTipText ?? "", CaptionFont, bounds, GraphiteHover, Paper,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             };
         }
@@ -205,7 +236,8 @@ namespace AskEverywhere
             if (flat != extended) SetWindowLong(window, -20, new IntPtr(flat));
             long classStyle = GetClassLong(window, -26).ToInt64();
             if ((classStyle & 0x20000) != 0) SetClassLong(window, -26, new IntPtr(classStyle & ~0x20000L));
-            IntPtr region = CreateRoundRectRgn(0, 0, size.Width, size.Height, 10, 10);
+            int corner = Scale(10, ScreenDpiScale());
+            IntPtr region = CreateRoundRectRgn(0, 0, size.Width, size.Height, corner, corner);
             if (region != IntPtr.Zero && SetWindowRgn(window, region, false) == 0) DeleteObject(region);
         }
         public const int RadiusWindow = 12;
@@ -377,7 +409,7 @@ namespace AskEverywhere
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 Rectangle rect = new Rectangle(0, 0, e.ToolStrip.Width, e.ToolStrip.Height);
                 using (GraphicsPath path = Round(rect, 10))
-                using (var pen = new Pen(Border))
+                using (var pen = new Pen(BorderStrong))
                     e.Graphics.DrawPath(pen, path);
             }
 
@@ -452,9 +484,11 @@ namespace AskEverywhere
     internal sealed class PillButton : Control
     {
         private bool hover;
+        private bool pressed;
         private bool primary;
         private int radius = VisualTheme.RadiusChip;
         public bool Primary { get { return primary; } set { primary = value; Invalidate(); } }
+        public bool Bordered { get; set; }
         // Rounded rectangle by default; set to half the height for a capsule.
         public int Radius { get { return radius; } set { radius = Math.Max(1, value); Invalidate(); } }
 
@@ -473,12 +507,22 @@ namespace AskEverywhere
 
         protected override void OnEnabledChanged(EventArgs e)
         {
-            if (!Enabled) hover = false;
+            if (!Enabled) { hover = false; pressed = false; }
             Invalidate();
             base.OnEnabledChanged(e);
         }
         protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; pressed = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (Enabled && e.Button == MouseButtons.Left) { pressed = true; Invalidate(); }
+            base.OnMouseDown(e);
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (pressed) { pressed = false; Invalidate(); }
+            base.OnMouseUp(e);
+        }
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (Enabled && (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space))
@@ -495,16 +539,18 @@ namespace AskEverywhere
             e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             bool hot = Enabled && hover;
             Color surface = VisualTheme.ResolveSurfaceColor(this);
-            Color fill = !Enabled ? VisualTheme.Field : (Primary ? VisualTheme.Paper : (hot ? VisualTheme.Hover : Color.Transparent));
+            Color fill = !Enabled ? VisualTheme.Field : (Primary ? VisualTheme.Paper : (pressed ? VisualTheme.AccentSoft : (hot ? VisualTheme.Hover : Color.Transparent)));
             using (GraphicsPath path = VisualTheme.Round(ClientRectangle, Math.Min(radius, Math.Min(Width, Height) / 2)))
             using (var brush = new SolidBrush(fill))
+            using (var strongLine = new Pen(VisualTheme.BorderStrong))
             using (var line = new Pen(VisualTheme.Border))
             {
                 e.Graphics.FillPath(brush, path);
-                if (Primary || !Enabled) e.Graphics.DrawPath(line, path);
+                if (Primary || !Enabled) e.Graphics.DrawPath(strongLine, path);
+                else if (Bordered || hot) e.Graphics.DrawPath(line, path);
             }
-            Color bg = !Enabled ? VisualTheme.Field : (Primary ? VisualTheme.Paper : (hot ? VisualTheme.Hover : surface));
-            Color fg = !Enabled ? VisualTheme.Track : (Primary ? VisualTheme.Ink : VisualTheme.Muted);
+            Color bg = !Enabled ? VisualTheme.Field : (Primary ? VisualTheme.Paper : (pressed ? VisualTheme.AccentSoft : (hot ? VisualTheme.Hover : surface)));
+            Color fg = !Enabled ? VisualTheme.Track : (Primary ? VisualTheme.Ink : (hot ? VisualTheme.Ink : VisualTheme.Muted));
             TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, fg, bg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
@@ -709,9 +755,15 @@ namespace AskEverywhere
 
     internal sealed class SurfacePanel : Panel
     {
+        private bool focusedRing;
         public int Radius { get; set; }
         public Color Fill { get; set; }
         public bool Bordered { get; set; }
+        public bool FocusedRing
+        {
+            get { return focusedRing; }
+            set { if (focusedRing == value) return; focusedRing = value; Invalidate(); }
+        }
         public SurfacePanel()
         {
             SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.UserPaint |
@@ -728,7 +780,14 @@ namespace AskEverywhere
             using (var fill = new SolidBrush(Fill))
             {
                 e.Graphics.FillPath(fill, path);
-                if (Bordered)
+                if (focusedRing)
+                {
+                    Rectangle ringRect = Width > 4 && Height > 4 ? Rectangle.Inflate(ClientRectangle, -1, -1) : ClientRectangle;
+                    using (GraphicsPath ringPath = VisualTheme.Round(ringRect, Math.Max(1, Radius - 1)))
+                    using (var ringPen = new Pen(VisualTheme.AccentRing, 1.5f))
+                        e.Graphics.DrawPath(ringPen, ringPath);
+                }
+                else if (Bordered)
                 {
                     using (var line = new Pen(VisualTheme.Border))
                         e.Graphics.DrawPath(line, path);

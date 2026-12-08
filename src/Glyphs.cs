@@ -217,12 +217,14 @@ namespace AskEverywhere
     internal sealed class IconButton : Control
     {
         private bool hover;
+        private bool pressed;
         private bool primary;
         private bool active;
         private Glyph glyph;
         private int radius = VisualTheme.RadiusChip;
         public Glyph Glyph { get { return glyph; } set { glyph = value; Invalidate(); } }
         public bool Primary { get { return primary; } set { primary = value; Invalidate(); } }
+        public bool DangerHover { get; set; }
         // Toggle buttons keep a quiet fill while switched on.
         public bool Active { get { return active; } set { active = value; Invalidate(); } }
         private bool cloudTranslation;
@@ -243,12 +245,22 @@ namespace AskEverywhere
 
         protected override void OnEnabledChanged(EventArgs e)
         {
-            if (!Enabled) hover = false;
+            if (!Enabled) { hover = false; pressed = false; }
             Invalidate();
             base.OnEnabledChanged(e);
         }
         protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; pressed = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (Enabled && e.Button == MouseButtons.Left) { pressed = true; Invalidate(); }
+            base.OnMouseDown(e);
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (pressed) { pressed = false; Invalidate(); }
+            base.OnMouseUp(e);
+        }
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (Enabled && (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space))
@@ -264,19 +276,40 @@ namespace AskEverywhere
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             bool hot = Enabled && hover;
-            Color fill = Primary ? (hot ? VisualTheme.GraphiteHover : VisualTheme.Graphite)
-                : (hot ? VisualTheme.Hover : (active ? VisualTheme.AccentSoft : Color.Transparent));
+            bool down = Enabled && pressed;
+            bool checkSuccess = active && Glyph == Glyph.Check;
+            Color fill;
             if (!Enabled) fill = VisualTheme.Field;
+            else if (Primary) fill = (hot || down) ? VisualTheme.AccentHover : VisualTheme.Accent;
+            else if (checkSuccess) fill = VisualTheme.SuccessFill;
             else if (cloudTranslation) fill = VisualTheme.CloudFill;
+            else if (DangerHover && hot) fill = down ? Color.FromArgb(254, 226, 226) : VisualTheme.DangerFill;
+            else if (active) fill = VisualTheme.AccentTint;
+            else if (down) fill = VisualTheme.AccentSoft;
+            else fill = hot ? VisualTheme.Hover : Color.Transparent;
+
             if (fill.A > 0)
             {
                 using (GraphicsPath path = VisualTheme.Round(ClientRectangle, Math.Min(radius, Math.Min(Width, Height) / 2)))
                 using (var brush = new SolidBrush(fill))
+                {
                     e.Graphics.FillPath(brush, path);
+                    if (Enabled && !Primary && active)
+                    {
+                        Color ringColor = checkSuccess ? Color.FromArgb(80, VisualTheme.SuccessInk) :
+                            (cloudTranslation ? Color.FromArgb(120, VisualTheme.CloudInk) : Color.FromArgb(60, VisualTheme.Accent));
+                        using (var ring = new Pen(ringColor))
+                            e.Graphics.DrawPath(ring, path);
+                    }
+                }
             }
-            Color ink = Enabled ? (Primary ? VisualTheme.Paper : (active ? VisualTheme.Graphite : VisualTheme.Ink)) : VisualTheme.Muted;
-            int inset = Math.Max(6, Math.Min(Width, Height) / 2 - 9);
-            var box = new Rectangle(inset, inset, Width - inset * 2, Height - inset * 2);
+            Color ink = !Enabled ? VisualTheme.Muted :
+                (Primary ? VisualTheme.Paper :
+                (checkSuccess ? VisualTheme.SuccessInk :
+                (DangerHover && hot ? VisualTheme.DangerInk :
+                (active && !cloudTranslation ? VisualTheme.Accent : VisualTheme.Ink))));
+            int icon = Math.Max(14, (int)Math.Round(Math.Min(Width, Height) * 0.58));
+            var box = new Rectangle((Width - icon) / 2, (Height - icon) / 2, icon, icon);
             if (Glyph == Glyph.Translate) Glyphs.DrawTranslation(e.Graphics, box, ink, cloudTranslation);
             else Glyphs.Draw(e.Graphics, Glyph, box, ink);
         }
@@ -346,15 +379,17 @@ namespace AskEverywhere
             var track = new Rectangle(1, 1, Width - 2, height);
             using (GraphicsPath path = VisualTheme.Round(track, height / 2))
             using (var brush = new SolidBrush(on
-                ? (hot ? VisualTheme.GraphiteHover : VisualTheme.Graphite)
+                ? (hot ? VisualTheme.AccentHover : VisualTheme.Accent)
                 : (hot ? VisualTheme.Muted : VisualTheme.Track)))
                 e.Graphics.FillPath(brush, path);
-            int knob = height - 4;
-            int x = on ? track.Right - knob - 2 : track.Left + 2;
-            using (var shadow = new SolidBrush(Color.FromArgb(38, 0, 0, 0)))
-                e.Graphics.FillEllipse(shadow, new Rectangle(x, 3, knob, knob));
+            int pad = Math.Max(2, height / 10);
+            int knob = Math.Max(4, height - pad * 2);
+            int x = on ? track.Right - knob - pad : track.Left + pad;
+            int y = track.Top + (height - knob) / 2;
+            using (var shadow = new SolidBrush(Color.FromArgb(42, 0, 0, 0)))
+                e.Graphics.FillEllipse(shadow, new Rectangle(x, y + 1, knob, knob));
             using (var white = new SolidBrush(Color.White))
-                e.Graphics.FillEllipse(white, new Rectangle(x, 2, knob, knob));
+                e.Graphics.FillEllipse(white, new Rectangle(x, y, knob, knob));
         }
 
         private sealed class SwitchAccessibleObject : ControlAccessibleObject
